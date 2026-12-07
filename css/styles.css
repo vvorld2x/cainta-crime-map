@@ -56,6 +56,146 @@ body{font-family:var(--font);background:var(--mist);color:var(--ink);height:100v
 .sb-sec{padding:14px;border-bottom:1px solid var(--mist2)}
 .sb-sec.grow{flex:1;overflow:hidden;display:flex;flex-direction:column}
 .sb-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--wire2);margin-bottom:10px;display:flex;align-items:center;gap:5px}
+
+
+/* =========================================
+   CRIME FILTER HEADER AND ACTION BUTTONS
+========================================= */
+
+.sb-lbl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cf-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+/* Base button design */
+.cf-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+
+  padding: 5px 9px;
+  margin: 0;
+
+  border: 1px solid var(--wire);
+  border-radius: 6px;
+
+  background: var(--mist);
+  color: var(--ink2);
+
+  font-family: var(--font);
+  font-size: 10px;
+  font-weight: 600;
+
+  text-transform: none;
+  letter-spacing: 0;
+
+  white-space: nowrap;
+  cursor: pointer;
+
+  transition:
+    background .18s ease,
+    color .18s ease,
+    border-color .18s ease,
+    transform .18s ease,
+    box-shadow .18s ease;
+}
+
+/* Select All */
+#cf-select-all {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+#cf-select-all:hover {
+  background: var(--accent-h);
+  border-color: var(--accent-h);
+  color: #fff;
+  box-shadow: 0 2px 7px rgba(26, 92, 255, .20);
+  transform: translateY(-1px);
+}
+
+/* Unselect All */
+#cf-unselect-all {
+  background: var(--mist);
+  border-color: var(--wire);
+  color: var(--ghost2);
+}
+
+#cf-unselect-all:hover {
+  background: var(--red-lo);
+  border-color: var(--red);
+  color: var(--red);
+  transform: translateY(-1px);
+}
+
+/* Click effect */
+.cf-link:active {
+  transform: scale(.96);
+  box-shadow: none;
+}
+
+/* Keyboard accessibility */
+.cf-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Dark mode */
+body.dark #cf-select-all {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+body.dark #cf-select-all:hover {
+  background: var(--accent-h);
+  border-color: var(--accent-h);
+}
+
+body.dark #cf-unselect-all {
+  background: var(--mist3);
+  border-color: var(--wire);
+  color: var(--ink2);
+}
+
+body.dark #cf-unselect-all:hover {
+  background: var(--red-lo);
+  border-color: var(--red);
+  color: var(--red);
+}
+
+/* Mobile responsive */
+@media (max-width: 900px) {
+  .sb-lbl-row {
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+
+  .cf-actions {
+    gap: 5px;
+  }
+
+  .cf-link {
+    min-height: 30px;
+    padding: 5px 8px;
+    font-size: 10px;
+  }
+}
+
 .stat-row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .sc{background:var(--mist);border:1px solid var(--mist3);border-radius:var(--r);padding:10px 12px}
 .sc-val{font-size:20px;font-weight:700;color:var(--ink);line-height:1;font-family:var(--mono)}
@@ -309,6 +449,7 @@ body.dark .icon-btn,body.dark .sb-close{background:var(--mist3);border-color:var
   .sb-close{display:flex;align-items:center;justify-content:center;position:absolute;top:calc(8px + env(safe-area-inset-top));right:10px;width:36px;height:36px;border:1px solid var(--wire);background:var(--mist);color:var(--ink);border-radius:var(--r);cursor:pointer;z-index:1}
   #sb-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1400}
   #sb-backdrop.show{display:block}
+  .cf-link{font-size:11px;padding:6px 2px}
 
   .map-layers-panel{top:8px;left:8px;padding:10px 12px;min-width:0}
   .map-ctrl{top:8px;right:8px}
