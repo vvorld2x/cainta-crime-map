@@ -51,6 +51,15 @@ function zoomAvailable(){
   try{return !!Chart.registry.plugins.get('zoom');}catch(e){return false;}
 }
 
+function safe(label,fn){
+  try{fn();}catch(e){console.error('Dashboard: '+label+' failed',e);}
+}
+
+function on(id,evt,fn){
+  const el=$(id);
+  if(el)el.addEventListener(evt,fn);
+}
+
 export function destroyDashboardCharts(){
   DASH_KEYS.forEach(k=>{
     if(state.charts[k]){
@@ -155,6 +164,7 @@ function buildTrendBuckets(){
 function populateTrendControls(){
   const years=[...new Set(state.crimeData.map(c=>parseInt(String(c.date).slice(0,4),10)).filter(Number.isFinite))].sort((a,b)=>b-a);
   const rangeSel=$('tr-range');
+  if(!rangeSel)return;
   const opts=[['all','All data'],['12m','Last 12 months'],['6m','Last 6 months'],['3m','Last 3 months'],['30d','Last 30 days']]
     .concat(years.map(y=>['y'+y,'Year '+y]));
   rangeSel.replaceChildren();
@@ -166,6 +176,7 @@ function populateTrendControls(){
   if(!opts.some(o=>o[0]===T.range))T.range='all';
   rangeSel.value=T.range;
   const typeSel=$('tr-type');
+  if(!typeSel)return;
   if(!typeSel.options.length){
     const all=document.createElement('option');
     all.value='all';all.textContent='All crime types';
@@ -177,11 +188,12 @@ function populateTrendControls(){
     });
   }
   typeSel.value=T.type;
-  $('tr-gran').value=T.gran;
+  if($('tr-gran'))$('tr-gran').value=T.gran;
 }
 
 function renderCrumb(){
   const el=$('tr-crumb');
+  if(!el)return;
   if(T.from===null){
     el.classList.add('hidden');
     el.replaceChildren();
@@ -354,6 +366,7 @@ function timeRows(){
 
 function populateTimeControls(){
   const typeSel=$('tm-type');
+  if(!typeSel)return;
   if(!typeSel.options.length){
     const all=document.createElement('option');
     all.value='all';all.textContent='All crime types';
@@ -365,7 +378,7 @@ function populateTimeControls(){
     });
   }
   typeSel.value=TM.type;
-  $('tm-view').value=TM.view;
+  if($('tm-view'))$('tm-view').value=TM.view;
 }
 
 function renderTime(){
@@ -523,28 +536,28 @@ function renderHeat(el,grid,used){
 function wireControls(){
   if(wired)return;
   wired=true;
-  $('tr-gran').addEventListener('change',e=>{
+  on('tr-gran','change',e=>{
     T.gran=e.target.value;
     if(T.from!==null){T.from=null;T.to=null;T.label='';}
     renderTrend();
   });
-  $('tr-range').addEventListener('change',e=>{
+  on('tr-range','change',e=>{
     T.range=e.target.value;
     T.from=null;T.to=null;T.label='';
     if(T.range==='30d'||T.range==='3m'){if(T.gran==='month'){T.gran='week';$('tr-gran').value='week';}}
     renderTrend();
   });
-  $('tr-type').addEventListener('change',e=>{
+  on('tr-type','change',e=>{
     T.type=e.target.value;
     renderTrend();
   });
-  $('tr-zin').addEventListener('click',()=>{if(state.charts.trend&&state.charts.trend.zoom)state.charts.trend.zoom(1.4);});
-  $('tr-zout').addEventListener('click',()=>{if(state.charts.trend&&state.charts.trend.zoom)state.charts.trend.zoom(0.7);});
-  $('tr-pl').addEventListener('click',()=>{if(state.charts.trend&&state.charts.trend.pan)state.charts.trend.pan({x:150},undefined,'default');});
-  $('tr-pr').addEventListener('click',()=>{if(state.charts.trend&&state.charts.trend.pan)state.charts.trend.pan({x:-150},undefined,'default');});
-  $('tr-reset').addEventListener('click',()=>{if(state.charts.trend&&state.charts.trend.resetZoom)state.charts.trend.resetZoom();});
-  $('tm-view').addEventListener('change',e=>{TM.view=e.target.value;renderTime();});
-  $('tm-type').addEventListener('change',e=>{TM.type=e.target.value;renderTime();});
+  on('tr-zin','click',()=>{if(state.charts.trend&&state.charts.trend.zoom)state.charts.trend.zoom(1.4);});
+  on('tr-zout','click',()=>{if(state.charts.trend&&state.charts.trend.zoom)state.charts.trend.zoom(0.7);});
+  on('tr-pl','click',()=>{if(state.charts.trend&&state.charts.trend.pan)state.charts.trend.pan({x:150},undefined,'default');});
+  on('tr-pr','click',()=>{if(state.charts.trend&&state.charts.trend.pan)state.charts.trend.pan({x:-150},undefined,'default');});
+  on('tr-reset','click',()=>{if(state.charts.trend&&state.charts.trend.resetZoom)state.charts.trend.resetZoom();});
+  on('tm-view','change',e=>{TM.view=e.target.value;renderTime();});
+  on('tm-type','change',e=>{TM.type=e.target.value;renderTime();});
 }
 
 /* ============================ main build ============================ */
@@ -567,11 +580,12 @@ export function buildDashboard(){
   destroyDashboardCharts();
   const pal=palette();
 
-  wireControls();
-  populateTrendControls();
-  populateTimeControls();
-  renderTrend();
+  safe('controls',wireControls);
+  safe('trend controls',populateTrendControls);
+  safe('time controls',populateTimeControls);
+  safe('trend chart',renderTrend);
 
+  safe('crime type chart',()=>{
   state.charts.type=new Chart($('ch-type'),{
     type:'doughnut',
     data:{labels:CRIME_TYPES.map(c=>c.name),datasets:[{data:CRIME_TYPES.map(c=>typeCounts[c.name]),backgroundColor:CRIME_TYPES.map(c=>c.color),borderColor:pal.border,borderWidth:3}]},
@@ -587,11 +601,13 @@ export function buildDashboard(){
       }
     }
   });
+  });
 
   const brgyCounts={};
   BARANGAYS.forEach(b=>{brgyCounts[b]=data.filter(c=>c.barangay===b).length;});
   const sorted=Object.entries(brgyCounts).sort((a,b)=>b[1]-a[1]);
 
+  safe('barangay chart',()=>{
   state.charts.brgy=new Chart($('ch-brgy'),{
     type:'bar',
     data:{labels:sorted.map(s=>s[0]),datasets:[{label:'Incidents',data:sorted.map(s=>s[1]),backgroundColor:'rgba(26,92,255,.75)',borderRadius:4,borderSkipped:false}]},
@@ -605,8 +621,9 @@ export function buildDashboard(){
       }
     }
   });
+  });
 
-  renderTime();
+  safe('time chart',renderTime);
 
   const tb=$('brgy-tbl');
   tb.replaceChildren();
