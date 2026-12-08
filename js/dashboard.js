@@ -73,7 +73,6 @@ const T={gran:'month',range:'all',type:'all',from:null,to:null,label:''};
 let wired=false;
 let buckets=[];
 let justPanned=false;
-let clickTimer=null;
 
 function bucketStart(ms,gran){
   if(gran==='day')return ms;
@@ -253,13 +252,23 @@ function renderTrend(){
   const gl={month:'Month',week:'Week starting (Monday)',day:'Day'};
   const zoomOn=zoomAvailable();
   const showMA=buckets.length>=4;
+  const isPeak=v=>v===maxN&&maxN>0;
+  const dot=counts.length>40?2:3.5;
   const datasets=[{
-    type:'bar',
+    type:'line',
     label:'Incidents per '+unit,
     data:counts,
-    backgroundColor:counts.map(v=>v===maxN&&maxN>0?'rgba(232,50,58,.8)':'rgba(26,92,255,.7)'),
-    borderRadius:3,
-    borderSkipped:false,
+    borderColor:'#1A5CFF',
+    backgroundColor:'rgba(26,92,255,.10)',
+    fill:true,
+    borderWidth:2.5,
+    tension:0,
+    pointRadius:counts.map(v=>isPeak(v)?dot+2:dot),
+    pointHoverRadius:counts.map(v=>isPeak(v)?dot+4:dot+3),
+    pointBackgroundColor:counts.map(v=>isPeak(v)?'#E8323A':'#1A5CFF'),
+    pointBorderColor:'#fff',
+    pointBorderWidth:1,
+    pointHitRadius:10,
     order:2
   }];
   if(showMA){
@@ -270,6 +279,7 @@ function renderTrend(){
       borderColor:'#D97706',
       backgroundColor:'transparent',
       borderWidth:2,
+      borderDash:[6,4],
       pointRadius:0,
       pointHitRadius:6,
       tension:0,
@@ -286,10 +296,7 @@ function renderTrend(){
       onClick:(evt,els,chart)=>{
         if(justPanned)return;
         const hit=chart.getElementsAtEventForMode(evt,'index',{intersect:false},true);
-        if(!hit.length)return;
-        const idx=hit[0].index;
-        clearTimeout(clickTimer);
-        clickTimer=setTimeout(()=>drillInto(idx),260);
+        if(hit.length)drillInto(hit[0].index);
       },
       onHover:(evt,els)=>{
         ctx.style.cursor=T.gran!=='day'&&els.length?'pointer':'default';
@@ -303,7 +310,7 @@ function renderTrend(){
               return bucketLabel(b.start,T.gran,true);
             },
             label:item=>{
-              if(item.dataset.type==='line')return item.dataset.label+': '+item.parsed.y;
+              if(item.datasetIndex!==0)return item.dataset.label+': '+item.parsed.y;
               const n=item.parsed.y;
               return n+' incident'+(n===1?'':'s')+' ('+pct(total?n/total:0)+' of the '+total+' shown)';
             },
@@ -325,7 +332,7 @@ function renderTrend(){
         zoom:zoomOn?{
           limits:{x:{min:'original',max:'original',minRange:3}},
           pan:{enabled:true,mode:'x',onPanStart:()=>{justPanned=true;},onPanComplete:()=>{setTimeout(()=>{justPanned=false;},250);}},
-          zoom:{wheel:{enabled:true},pinch:{enabled:true},mode:'x'}
+          zoom:{wheel:{enabled:true,modifierKey:'ctrl'},pinch:{enabled:true},mode:'x'}
         }:{}
       },
       scales:{
@@ -334,6 +341,7 @@ function renderTrend(){
       }
     }
   });
+  $('tr-zoombar').classList.toggle('hidden',!zoomOn);
 }
 
 /* ============================ Time of day ============================ */
@@ -428,11 +436,27 @@ function renderTime(){
   }
   const maxN=Math.max(...data);
   state.charts.time=new Chart($('ch-time'),{
-    type:'bar',
-    data:{labels,datasets:[{label:'Incidents',data,backgroundColor:colors,borderRadius:3,borderSkipped:false}]},
+    type:'line',
+    data:{labels,datasets:[{
+      label:'Incidents',
+      data,
+      borderColor:'#1A5CFF',
+      backgroundColor:'rgba(26,92,255,.08)',
+      fill:true,
+      borderWidth:2.5,
+      tension:0,
+      segment:{borderColor:c=>colors[c.p0DataIndex]},
+      pointRadius:4,
+      pointHoverRadius:7,
+      pointBackgroundColor:colors,
+      pointBorderColor:'#fff',
+      pointBorderWidth:1,
+      pointHitRadius:12
+    }]},
     options:{
       responsive:true,
       maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
       plugins:{
         legend:{display:false},
         tooltip:{callbacks:{
@@ -514,11 +538,11 @@ function wireControls(){
     T.type=e.target.value;
     renderTrend();
   });
-  $('ch-trend').addEventListener('dblclick',()=>{
-    clearTimeout(clickTimer);
-    const c=state.charts.trend;
-    if(c&&c.resetZoom)c.resetZoom();
-  });
+  $('tr-zin').addEventListener('click',()=>{if(state.charts.trend&&state.charts.trend.zoom)state.charts.trend.zoom(1.4);});
+  $('tr-zout').addEventListener('click',()=>{if(state.charts.trend&&state.charts.trend.zoom)state.charts.trend.zoom(0.7);});
+  $('tr-pl').addEventListener('click',()=>{if(state.charts.trend&&state.charts.trend.pan)state.charts.trend.pan({x:150},undefined,'default');});
+  $('tr-pr').addEventListener('click',()=>{if(state.charts.trend&&state.charts.trend.pan)state.charts.trend.pan({x:-150},undefined,'default');});
+  $('tr-reset').addEventListener('click',()=>{if(state.charts.trend&&state.charts.trend.resetZoom)state.charts.trend.resetZoom();});
   $('tm-view').addEventListener('change',e=>{TM.view=e.target.value;renderTime();});
   $('tm-type').addEventListener('change',e=>{TM.type=e.target.value;renderTime();});
 }
