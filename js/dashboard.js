@@ -353,7 +353,8 @@ function renderTrend(){
       }
     }
   });
-  $('tr-zoombar').classList.toggle('hidden',!zoomOn);
+  const zb=$('tr-zoombar');
+  if(zb)zb.classList.toggle('hidden',!zoomOn);
 }
 
 /* ============================ Time of day ============================ */

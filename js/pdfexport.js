@@ -462,17 +462,25 @@ function slideTrend(doc,c){
     return +(s.reduce((a,b)=>a+b,0)/s.length).toFixed(2);
   });
   const showMA=buckets.length>=4;
+  const isPeak=v=>v===maxN&&maxN>0;
+  const dot=counts.length>40?2:4;
   const datasets=[{
-    type:'bar',
+    type:'line',
     label:'Incidents per '+unit,
     data:counts,
-    backgroundColor:counts.map(v=>v===maxN&&maxN>0?'rgba(232,50,58,.85)':'rgba(26,92,255,.75)'),
-    borderRadius:3,
-    borderSkipped:false,
+    borderColor:ACCENT,
+    backgroundColor:'rgba(26,92,255,.10)',
+    fill:true,
+    borderWidth:3,
+    tension:0,
+    pointRadius:counts.map(v=>isPeak(v)?dot+2:dot),
+    pointBackgroundColor:counts.map(v=>isPeak(v)?RED:ACCENT),
+    pointBorderColor:'#fff',
+    pointBorderWidth:1,
     order:2
   }];
   if(showMA){
-    datasets.push({type:'line',label:'3-'+unit+' moving average',data:ma,borderColor:AMBER,backgroundColor:'transparent',borderWidth:2.5,pointRadius:0,tension:0,order:1});
+    datasets.push({type:'line',label:'3-'+unit+' moving average',data:ma,borderColor:AMBER,backgroundColor:'transparent',borderWidth:2.5,borderDash:[7,5],pointRadius:0,tension:0,order:1});
   }
   const img=renderChart({
     data:{labels:buckets.map(b=>bucketLabel(b.start,gran,false)),datasets},
@@ -549,8 +557,21 @@ function slideTime(doc,c){
   const t=c.time;
   const maxH=Math.max(...t.hours);
   const hourImg=renderChart({
-    type:'bar',
-    data:{labels:t.hours.map((_,h)=>hour12(h).replace(' ','')),datasets:[{label:'Incidents',data:t.hours,backgroundColor:t.hours.map((_,h)=>periodInfo(periodOf(h)).color),borderRadius:3,borderSkipped:false}]},
+    type:'line',
+    data:{labels:t.hours.map((_,h)=>hour12(h).replace(' ','')),datasets:[{
+      label:'Incidents',
+      data:t.hours,
+      borderColor:ACCENT,
+      backgroundColor:'rgba(26,92,255,.08)',
+      fill:true,
+      borderWidth:3,
+      tension:0,
+      segment:{borderColor:s=>periodInfo(periodOf(s.p0DataIndex)).color},
+      pointRadius:4,
+      pointBackgroundColor:t.hours.map((_,h)=>periodInfo(periodOf(h)).color),
+      pointBorderColor:'#fff',
+      pointBorderWidth:1
+    }]},
     options:{
       plugins:{legend:{display:false},title:{display:true,text:'By hour of day',color:INK2,font:{family:FONT.family,size:13,weight:'bold'}}},
       layout:{padding:{top:4}},
@@ -564,8 +585,20 @@ function slideTime(doc,c){
   placeImage(doc,hourImg,MX,92,520,280);
   const maxD=Math.max(...t.dows);
   const dowImg=renderChart({
-    type:'bar',
-    data:{labels:DOW_SHORT,datasets:[{label:'Incidents',data:t.dows,backgroundColor:t.dows.map(v=>v===maxD&&maxD>0?'rgba(232,50,58,.85)':'rgba(26,92,255,.75)'),borderRadius:3,borderSkipped:false}]},
+    type:'line',
+    data:{labels:DOW_SHORT,datasets:[{
+      label:'Incidents',
+      data:t.dows,
+      borderColor:ACCENT,
+      backgroundColor:'rgba(26,92,255,.10)',
+      fill:true,
+      borderWidth:3,
+      tension:0,
+      pointRadius:t.dows.map(v=>v===maxD&&maxD>0?6:4),
+      pointBackgroundColor:t.dows.map(v=>v===maxD&&maxD>0?RED:ACCENT),
+      pointBorderColor:'#fff',
+      pointBorderWidth:1
+    }]},
     options:{
       plugins:{legend:{display:false},title:{display:true,text:'By day of week',color:INK2,font:{family:FONT.family,size:13,weight:'bold'}}},
       layout:{padding:{top:4}},
