@@ -7,6 +7,31 @@ export let MAP=null;
 export const LG={};
 const LS={markers:true,heatmap:true,clusters:true};
 const tiles={};
+/* Individual incident dots only appear from barangay-level zoom (15) upward.
+   Zoomed out to city level, only the hotspot clusters (and heatmap) are shown. */
+export const MARKER_MIN_ZOOM=15;
+let zoomHint=null;
+
+function syncMarkers(){
+  if(!MAP||!LG.markers)return;
+  const zoomedIn=MAP.getZoom()>=MARKER_MIN_ZOOM;
+  const show=LS.markers&&zoomedIn;
+  if(show&&!MAP.hasLayer(LG.markers))MAP.addLayer(LG.markers);
+  if(!show&&MAP.hasLayer(LG.markers))MAP.removeLayer(LG.markers);
+  if(zoomHint)zoomHint.style.display=LS.markers&&!zoomedIn?'block':'none';
+}
+
+function makeZoomHint(){
+  zoomHint=document.createElement('div');
+  zoomHint.id='zoom-hint';
+  zoomHint.textContent='Zoom in to a barangay to see individual incidents';
+  Object.assign(zoomHint.style,{
+    position:'absolute',left:'50%',bottom:'18px',transform:'translateX(-50%)',zIndex:'900',
+    background:'rgba(15,25,35,.82)',color:'#fff',padding:'7px 14px',borderRadius:'20px',
+    fontSize:'12px',fontWeight:'600',pointerEvents:'none',display:'none',whiteSpace:'nowrap'
+  });
+  MAP.getContainer().appendChild(zoomHint);
+}
 
 function cartoUrl(path){
   const key=CARTO_KEY?'?key='+encodeURIComponent(CARTO_KEY):'';
@@ -27,6 +52,9 @@ export function initMap(){
   LG.markers=L.layerGroup().addTo(MAP);
   LG.heatmap=L.layerGroup().addTo(MAP);
   LG.clusters=L.layerGroup().addTo(MAP);
+  makeZoomHint();
+  MAP.on('zoomend',syncMarkers);
+  syncMarkers();
 
   $('zoom-in').addEventListener('click',()=>MAP.zoomIn());
   $('zoom-out').addEventListener('click',()=>MAP.zoomOut());
@@ -46,7 +74,9 @@ export function initMap(){
 function toggleLayer(name){
   if(!LG[name])return;
   LS[name]=!LS[name];
-  if(LS[name])MAP.addLayer(LG[name]);else MAP.removeLayer(LG[name]);
+  if(name==='markers')syncMarkers();
+  else if(LS[name])MAP.addLayer(LG[name]);
+  else MAP.removeLayer(LG[name]);
   $('sw-'+name).classList.toggle('on',LS[name]);
 }
 
