@@ -344,7 +344,7 @@ function renderTrend(){
         zoom:zoomOn?{
           limits:{x:{min:'original',max:'original',minRange:3}},
           pan:{enabled:true,mode:'x',onPanStart:()=>{justPanned=true;},onPanComplete:()=>{setTimeout(()=>{justPanned=false;},250);}},
-          zoom:{wheel:{enabled:true,modifierKey:'ctrl'},pinch:{enabled:true},mode:'x'}
+          zoom:{wheel:{enabled:true},pinch:{enabled:true},mode:'x'}
         }:{}
       },
       scales:{
@@ -353,8 +353,6 @@ function renderTrend(){
       }
     }
   });
-  const zb=$('tr-zoombar');
-  if(zb)zb.classList.toggle('hidden',!zoomOn);
 }
 
 /* ============================ Time of day ============================ */
@@ -417,9 +415,7 @@ function renderTime(){
     return;
   }
 
-  const tzb=$('tm-zoombar');
   if(TM.view==='heat'){
-    if(tzb)tzb.classList.add('hidden');
     box.classList.add('hidden');
     heat.classList.remove('hidden');
     renderHeat(heat,grid,used);
@@ -452,7 +448,6 @@ function renderTime(){
   }
   const maxN=Math.max(...data);
   const timeZoom=zoomAvailable()&&TM.view==='hour';
-  if(tzb)tzb.classList.toggle('hidden',!timeZoom);
   state.charts.time=new Chart($('ch-time'),{
     type:'line',
     data:{labels,datasets:[{
@@ -480,7 +475,7 @@ function renderTime(){
         zoom:timeZoom?{
           limits:{x:{min:'original',max:'original',minRange:5}},
           pan:{enabled:true,mode:'x'},
-          zoom:{wheel:{enabled:true,modifierKey:'ctrl'},pinch:{enabled:true},mode:'x'}
+          zoom:{wheel:{enabled:true},pinch:{enabled:true},mode:'x'}
         }:{},
         tooltip:{callbacks:{
           title:tipTitle,
@@ -561,16 +556,10 @@ function wireControls(){
     T.type=e.target.value;
     renderTrend();
   });
-  on('tr-zin','click',()=>{if(state.charts.trend&&state.charts.trend.zoom)state.charts.trend.zoom(1.4);});
-  on('tr-zout','click',()=>{if(state.charts.trend&&state.charts.trend.zoom)state.charts.trend.zoom(0.7);});
-  on('tr-pl','click',()=>{if(state.charts.trend&&state.charts.trend.pan)state.charts.trend.pan({x:150},undefined,'default');});
-  on('tr-pr','click',()=>{if(state.charts.trend&&state.charts.trend.pan)state.charts.trend.pan({x:-150},undefined,'default');});
-  on('tr-reset','click',()=>{if(state.charts.trend&&state.charts.trend.resetZoom)state.charts.trend.resetZoom();});
-  on('tm-zin','click',()=>{if(state.charts.time&&state.charts.time.zoom)state.charts.time.zoom(1.4);});
-  on('tm-zout','click',()=>{if(state.charts.time&&state.charts.time.zoom)state.charts.time.zoom(0.7);});
-  on('tm-pl','click',()=>{if(state.charts.time&&state.charts.time.pan)state.charts.time.pan({x:120},undefined,'default');});
-  on('tm-pr','click',()=>{if(state.charts.time&&state.charts.time.pan)state.charts.time.pan({x:-120},undefined,'default');});
-  on('tm-reset','click',()=>{if(state.charts.time&&state.charts.time.resetZoom)state.charts.time.resetZoom();});
+  ['trend','time'].forEach(k=>{
+    const cv=$(k==='trend'?'ch-trend':'ch-time');
+    if(cv)cv.addEventListener('dblclick',()=>{const c=state.charts[k];if(c&&c.resetZoom)c.resetZoom();});
+  });
   on('tm-view','change',e=>{TM.view=e.target.value;renderTime();});
   on('tm-type','change',e=>{TM.type=e.target.value;renderTime();});
 }
